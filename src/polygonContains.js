@@ -1,9 +1,7 @@
 import {cartesianCross, cartesianNormalizeInPlace} from "./cartesian.js";
-import {abs, asin, atan2, cos, epsilon, epsilon2, halfPi, pi, quarterPi, sign, sin, tau} from "./math.js";
+import {abs, asin, atan2, cos, epsilon, epsilon2, halfPi, pi, quarterPi, radians, sign, sin, tau} from "./math.js";
 
-// The coordinates are in radians (half = π, scale = 1), or in degrees (half =
-// 180, scale = π / 180) with closed rings as in GeoJSON: the closing point is
-// then ignored (closed = 1).
+// half: a half turn in the coordinates’ unit (π or 180).
 function longitude(point, half) {
   var x = abs(point[0]);
   return x <= half ? point[0] : sign(point[0]) * ((x + half) % (2 * half) - half);
@@ -47,9 +45,13 @@ function smallContains(polygon, lambda, phi, normal, half, scale, closed) {
   return inside;
 }
 
-export default function(polygon, point, half = pi) {
-  var scale = pi / half,
-      closed = +(half !== pi),
+// By default, the coordinates are in radians and the rings are open (clipping).
+// If degrees is true, the coordinates are in degrees and the rings are closed,
+// as in GeoJSON: the last point repeats the first, and is skipped (geoContains).
+export default function(polygon, point, degrees = false) {
+  var half = degrees ? 180 : pi,
+      scale = degrees ? radians : 1,
+      closed = degrees ? 1 : 0,
       lambda = longitude(point, half),
       phi = point[1] * scale,
       sinPhi = sin(phi),
