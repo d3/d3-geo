@@ -1,4 +1,3 @@
-import {Adder} from "d3-array";
 import {cartesian, cartesianCross, cartesianNormalizeInPlace} from "./cartesian.js";
 import {abs, asin, atan2, cos, epsilon, epsilon2, halfPi, pi, quarterPi, sign, sin, tau} from "./math.js";
 
@@ -53,7 +52,7 @@ export default function(polygon, point) {
   var small = smallContains(polygon, lambda, phi, normal);
   if (small !== undefined) return small;
 
-  var sum = new Adder();
+  var sum = 0, error = 0; // compensated (Neumaier) summation
 
   for (var i = 0, n = polygon.length; i < n; ++i) {
     if (!(m = (ring = polygon[i]).length)) continue;
@@ -77,7 +76,9 @@ export default function(polygon, point) {
           antimeridian = absDelta > pi,
           k = sinPhi0 * sinPhi1;
 
-      sum.add(atan2(k * sign * sin(absDelta), cosPhi0 * cosPhi1 + k * cos(absDelta)));
+      var term = atan2(k * sign * sin(absDelta), cosPhi0 * cosPhi1 + k * cos(absDelta)), total = sum + term;
+      error += abs(sum) >= abs(term) ? sum - total + term : term - total + sum;
+      sum = total;
       angle += antimeridian ? delta + sign * tau : delta;
 
       // Are the longitudes either side of the point’s meridian (lambda),
@@ -106,5 +107,5 @@ export default function(polygon, point) {
   // from the point to the South pole.  If it is zero, then the point is the
   // same side as the South pole.
 
-  return (angle < -epsilon || angle < epsilon && sum < -epsilon2) ^ (winding & 1);
+  return (angle < -epsilon || angle < epsilon && sum + error < -epsilon2) ^ (winding & 1);
 }
