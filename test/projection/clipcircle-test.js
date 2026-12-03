@@ -1,6 +1,18 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {geoAzimuthalEqualArea, geoPath} from "d3-geo";
+import {geoAzimuthalEqualArea, geoEquirectangular, geoPath} from "d3-geo";
+import {assertPathEqual} from "../asserts.js";
+
+it("projection.clipAngle() keeps the part of a line between two intersections", () => {
+  const path = geoPath(geoEquirectangular().scale(180 / Math.PI).translate([0, 0]).precision(0).clipAngle(30));
+  assertPathEqual(path({type: "LineString", coordinates: [[-60, 0], [60, 0]]}), "M-30,0L30,0");
+  assertPathEqual(path({type: "LineString", coordinates: [[0, -60], [0, 60]]}), "M0,30L0,-30");
+});
+
+it("projection.clipAngle() splits a line around the excluded cap", () => {
+  const path = geoPath(geoEquirectangular().scale(180 / Math.PI).translate([0, 0]).precision(0).clipAngle(150));
+  assertPathEqual(path({type: "LineString", coordinates: [[120, 0], [-120, 0]]}), "M120,0L150,0M-150,0L-120,0");
+});
 
 it("projection.clipAngle() deals with degenerate polygons", () => {
   // https://observablehq.com/d/495020ca139c39bd
