@@ -17,6 +17,24 @@ it("geoPolygonContains(simple, point) returns the expected value", () => {
   assert.strictEqual(polygonContains(polygon, [0.1, 0.1]), 1);
 });
 
+it("geoPolygonContains(polygon, point) returns the expected value for small, large, shifted and holed polygons", () => {
+  const small = [[[10, 10], [10, 20], [20, 20], [20, 10], [10, 10]]];
+  const large = small.map((ring) => ring.slice().reverse());
+  const shifted = small.map((ring) => ring.map(([x, y]) => [x + 360, y]));
+  const holed = [small[0], [[12, 12], [18, 12], [18, 18], [12, 18], [12, 12]]];
+  for (const point of [[0, 15], [25, 15], [15, 5], [15, 25], [100, -40], [-170, 0], [5, -89], [-180, 15]]) {
+    assert.strictEqual(polygonContains(small, point), 0, `small ${point}`);
+    assert.strictEqual(polygonContains(large, point), 1, `large ${point}`);
+    assert.strictEqual(polygonContains(shifted, point), 0, `shifted ${point}`);
+    assert.strictEqual(polygonContains(holed, point), 0, `holed ${point}`);
+  }
+  assert.strictEqual(polygonContains(small, [15, 15]), 1);
+  assert.strictEqual(polygonContains(large, [15, 15]), 0);
+  assert.strictEqual(polygonContains(shifted, [15, 15]), 1);
+  assert.strictEqual(polygonContains(holed, [15, 15]), 0);
+  assert.strictEqual(polygonContains(holed, [11, 15]), 1);
+});
+
 it("geoPolygonContains(smallCircle, point) returns the expected value", () => {
   const polygon = geoCircle().radius(60)().coordinates;
   assert.strictEqual(polygonContains(polygon, [-180, 0]), 0);
