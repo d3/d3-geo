@@ -39,11 +39,10 @@ function crossings(edges, lambda, phi) {
   return odd;
 }
 
-// The coordinates are multiplied by scale to give radians. If closed is 1, the
-// last point of each ring repeats the first, and is skipped. By default, the
-// coordinates are in radians and the rings are open (clipping); geoContains
-// passes π / 180 and 1, for GeoJSON.
-export default function(polygon, point, scale = 1, closed = 0) {
+// The coordinates are multiplied by scale to give radians: by default they are
+// in radians (clipping); geoContains passes π / 180, for GeoJSON. The last
+// point of a ring can repeat the first.
+export default function(polygon, point, scale = 1) {
   var lambda = longitude(point, scale),
       angle = 0,
       sum = 0,
@@ -51,7 +50,7 @@ export default function(polygon, point, scale = 1, closed = 0) {
       edges = [];
 
   for (var i = 0, n = polygon.length; i < n; ++i) {
-    if ((m = (ring = polygon[i]).length - closed) < 1) continue;
+    if (!(m = (ring = polygon[i]).length)) continue;
     var ring,
         m,
         point0 = ring[m - 1],

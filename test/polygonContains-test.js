@@ -35,7 +35,7 @@ it("geoPolygonContains(polygon, point) returns the expected value for small, lar
   assert.strictEqual(polygonContains(holed, [11, 15]), 1);
 });
 
-it("geoPolygonContains(polygon, point, radians, 1) takes degrees and closed rings, and returns the same value as for radians and open rings", () => {
+it("geoPolygonContains(polygon, point, radians) takes degrees and closed rings, and returns the same value as for radians and open rings", () => {
   const radians = Math.PI / 180;
   const square = [[10, 10], [10, 20], [20, 20], [20, 10], [10, 10]];
   const triangle = [[0, 0], [5, 10], [10, 0], [0, 0]];
@@ -44,11 +44,11 @@ it("geoPolygonContains(polygon, point, radians, 1) takes degrees and closed ring
       const closed = [ring.map(([x, y]) => [x + shift, y])];
       const open = closed.map((ring) => ring.slice(0, -1).map(([x, y]) => [x * radians, y * radians]));
       for (const turn of [-360, 0, 360]) {
-        assert.strictEqual(contains(closed, [inside[0] + turn, inside[1]], radians, 1), 1);
-        assert.strictEqual(contains(closed, [100 + turn, -40], radians, 1), 0);
-        // On a vertex the value depends on rounding: both must compute the same numbers.
+        assert.strictEqual(contains(closed, [inside[0] + turn, inside[1]], radians), 1);
+        assert.strictEqual(contains(closed, [100 + turn, -40], radians), 0);
+        // On a vertex the value depends on rounding: both must compute the same numbers for the edges that cross.
         for (const [x, y] of ring.slice(1)) {
-          assert.strictEqual(contains(closed, [x + turn, y], radians, 1), contains(open, [(x + turn) * radians, y * radians]), `${JSON.stringify(closed)} ${[x + turn, y]}`);
+          assert.strictEqual(contains(closed, [x + turn, y], radians), contains(open, [(x + turn) * radians, y * radians]), `${JSON.stringify(closed)} ${[x + turn, y]}`);
         }
       }
     }

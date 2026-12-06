@@ -79,7 +79,7 @@ function containsLine(coordinates, point) {
 }
 
 function containsPolygon(coordinates, point) {
-  return !!polygonContains(coordinates, point, radians, 1);
+  return !!polygonContains(coordinates, point, radians);
 }
 
 export default function(object, point) {
