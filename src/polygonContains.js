@@ -1,61 +1,83 @@
-import {Adder} from "d3-array";
-import {cartesian, cartesianCross, cartesianNormalizeInPlace} from "./cartesian.js";
-import {abs, asin, atan2, cos, epsilon, epsilon2, halfPi, pi, quarterPi, sign, sin, tau} from "./math.js";
+import {areaRingSum, areaStream} from "./area.js";
+import {cartesian, cartesianCross, cartesianDot} from "./cartesian.js";
+import {abs, degrees, epsilon, epsilon2, pi, quarterPi, sign, tau} from "./math.js";
 
-function longitude(point) {
-  return abs(point[0]) <= pi ? point[0] : sign(point[0]) * ((abs(point[0]) + pi) % tau - pi);
+function longitude(point, scale) {
+  var lambda = point[0] * scale;
+  return abs(lambda) <= pi ? lambda : sign(lambda) * ((abs(lambda) + pi) % tau - pi);
 }
 
-export default function(polygon, point) {
-  var lambda = longitude(point),
-      phi = point[1],
-      sinPhi = sin(phi),
-      normal = [sin(lambda), -cos(lambda), 0],
+// Half the area of the polygon, measured along the great arcs by geoArea’s
+// stream: here, scale converts the coordinates to degrees.
+function area(polygon, scale) {
+  areaStream.polygonStart();
+  for (var i = 0, n = polygon.length; i < n; ++i) {
+    if (!(m = (ring = polygon[i]).length)) continue;
+    var ring, m;
+    areaStream.lineStart();
+    for (var j = 0; j < m; ++j) areaStream.point(ring[j][0] * scale, ring[j][1] * scale);
+    areaStream.lineEnd();
+  }
+  areaStream.polygonEnd();
+  return +areaRingSum;
+}
+
+// Whether an odd number of edges cross the meridian of the point between the
+// point and the South pole. The point is then north of the great circle of the
+// edge: on the left of an edge that goes east (direction 1). The North pole is
+// north of every edge, and the South pole of none.
+function crossings(edges, lambda, phi) {
+  var point = cartesian([lambda, phi]),
+      pole = abs(point[2]) === 1 && point[2],
+      odd = 0;
+
+  for (var i = 0, n = edges.length; i < n; i += 5) {
+    var arc = cartesianCross(cartesian([edges[i], edges[i + 1]]), cartesian([edges[i + 2], edges[i + 3]]));
+    odd ^= (pole || edges[i + 4] * cartesianDot(arc, point)) > 0;
+  }
+
+  return odd;
+}
+
+// The coordinates are multiplied by scale to give radians: by default they are
+// in radians (clipping); geoContains passes π / 180, for GeoJSON. The last
+// point of a ring can repeat the first.
+export default function(polygon, point, scale = 1) {
+  var lambda = longitude(point, scale),
       angle = 0,
-      winding = 0;
-
-  var sum = new Adder();
-
-  if (sinPhi === 1) phi = halfPi + epsilon;
-  else if (sinPhi === -1) phi = -halfPi - epsilon;
+      sum = 0,
+      bound = 0,
+      edges = [];
 
   for (var i = 0, n = polygon.length; i < n; ++i) {
     if (!(m = (ring = polygon[i]).length)) continue;
     var ring,
         m,
         point0 = ring[m - 1],
-        lambda0 = longitude(point0),
-        phi0 = point0[1] / 2 + quarterPi,
-        sinPhi0 = sin(phi0),
-        cosPhi0 = cos(phi0);
+        lambda0 = longitude(point0, scale),
+        phi0 = point0[1] * scale,
+        y0 = phi0 * (pi - abs(phi0));
 
-    for (var j = 0; j < m; ++j, lambda0 = lambda1, sinPhi0 = sinPhi1, cosPhi0 = cosPhi1, point0 = point1) {
+    for (var j = 0; j < m; ++j, lambda0 = lambda1, phi0 = phi1, y0 = y1) {
       var point1 = ring[j],
-          lambda1 = longitude(point1),
-          phi1 = point1[1] / 2 + quarterPi,
-          sinPhi1 = sin(phi1),
-          cosPhi1 = cos(phi1),
+          lambda1 = longitude(point1, scale),
+          phi1 = point1[1] * scale,
+          y1 = phi1 * (pi - abs(phi1)),
           delta = lambda1 - lambda0,
-          sign = delta >= 0 ? 1 : -1,
-          absDelta = sign * delta,
-          antimeridian = absDelta > pi,
-          k = sinPhi0 * sinPhi1;
+          antimeridian = abs(delta) > pi;
 
-      sum.add(atan2(k * sign * sin(absDelta), cosPhi0 * cosPhi1 + k * cos(absDelta)));
-      angle += antimeridian ? delta + sign * tau : delta;
+      // Are the longitudes either side of the point’s meridian (lambda)?
+      if (antimeridian ^ lambda0 >= lambda ^ lambda1 >= lambda) edges.push(lambda0, phi0, lambda1, phi1, antimeridian ^ delta >= 0 ? 1 : -1);
 
-      // Are the longitudes either side of the point’s meridian (lambda),
-      // and are the latitudes smaller than the parallel (phi)?
-      if (antimeridian ^ lambda0 >= lambda ^ lambda1 >= lambda) {
-        var arc = cartesianCross(cartesian(point0), cartesian(point1));
-        cartesianNormalizeInPlace(arc);
-        var intersection = cartesianCross(normal, arc);
-        cartesianNormalizeInPlace(intersection);
-        var phiArc = (antimeridian ^ delta >= 0 ? -1 : 1) * asin(intersection[2]);
-        if (phi > phiArc || phi === phiArc && (arc[0] || arc[1])) {
-          winding += antimeridian ^ delta >= 0 ? 1 : -1;
-        }
-      }
+      // Across the antimeridian, the edge goes the short way round.
+      if (antimeridian) delta -= delta > 0 ? tau : -tau;
+      angle += delta;
+
+      // 2π times the area under the edge, as if it were straight in the plane
+      // (λ, y), y = φ (1 − |φ| / π); and |Δλ| (Δλ² + 3 Δφ²), eight times a bound
+      // on how far this is from the area under the great arc in that plane.
+      sum += delta * (y0 + y1);
+      bound += abs(delta) * (delta * delta + 3 * (phi1 - phi0) * (phi1 - phi0));
     }
   }
 
@@ -64,11 +86,22 @@ export default function(polygon, point) {
   // It is inside if:
   // * the polygon winds around it in a clockwise direction.
   // * the polygon does not (cumulatively) wind around it, but has a negative
-  //   (counter-clockwise) area.
+  //   (counter-clockwise) area. Only its sign matters. As dy/dφ = 1 − 2 |φ| / π
+  //   is between 0 and cos φ, a region is smaller in the plane (λ, y) than on
+  //   the sphere, with the same orientation: if the area in the plane exceeds
+  //   the bound, the area on the sphere has the same sign; otherwise it is
+  //   measured along great arcs. This assumes that the rings do not cross:
+  //   regions of opposite orientations can add up to a different sign in the
+  //   plane and on the sphere.
   //
-  // Second, count the (signed) number of times a segment crosses a lambda
-  // from the point to the South pole.  If it is zero, then the point is the
-  // same side as the South pole.
+  // Second, count the number of times a segment crosses a lambda from the
+  // point to the South pole.  If it is even, then the point is the same side
+  // as the South pole.
+  //
+  // A point on the boundary can be found on either side.
 
-  return (angle < -epsilon || angle < epsilon && sum < -epsilon2) ^ (winding & 1);
+  // sum and bound are 2π times areas in the plane, and area() returns half an
+  // area: below −4π ε² in the plane, area() would be below −ε².
+  bound *= quarterPi;
+  return (angle > epsilon || angle > -epsilon && (sum + bound < -2 * tau * epsilon2 || sum <= bound && area(polygon, scale * degrees) < -epsilon2)) ^ (edges.length && crossings(edges, lambda, point[1] * scale));
 }
