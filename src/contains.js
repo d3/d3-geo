@@ -1,6 +1,6 @@
 import {default as polygonContains} from "./polygonContains.js";
 import {default as distance} from "./distance.js";
-import {epsilon2} from "./math.js";
+import {epsilon2, radians} from "./math.js";
 
 var containsObjectType = {
   Feature: function(object, point) {
@@ -79,7 +79,7 @@ function containsLine(coordinates, point) {
 }
 
 function containsPolygon(coordinates, point) {
-  return !!polygonContains(coordinates, point, true);
+  return !!polygonContains(coordinates, point, radians, 1);
 }
 
 export default function(object, point) {
