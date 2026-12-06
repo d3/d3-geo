@@ -1,6 +1,6 @@
 import {areaRingSum, areaStream} from "./area.js";
-import {cartesian, cartesianCross, cartesianNormalizeInPlace} from "./cartesian.js";
-import {abs, asin, cos, degrees, epsilon, epsilon2, halfPi, pi, quarterPi, sign, sin, tau} from "./math.js";
+import {cartesian, cartesianCross, cartesianDot} from "./cartesian.js";
+import {abs, degrees, epsilon, epsilon2, pi, quarterPi, sign, tau} from "./math.js";
 
 function longitude(point, scale) {
   var lambda = point[0] * scale;
@@ -22,26 +22,21 @@ function area(polygon, scale) {
   return +areaRingSum;
 }
 
-// Counts the times an edge crosses the meridian (lambda) from the point to the
-// South pole.
-function crossings(edges, phi, lambda) {
-  var sinPhi = sin(phi),
-      normal = [sin(lambda), -cos(lambda), 0],
-      winding = 0;
-
-  if (sinPhi === 1) phi = halfPi + epsilon;
-  else if (sinPhi === -1) phi = -halfPi - epsilon;
+// Whether an odd number of edges cross the meridian of the point between the
+// point and the South pole. The point is then north of the great circle of the
+// edge: on the left of an edge that goes east (direction 1). The North pole is
+// north of every edge, and the South pole of none.
+function crossings(edges, lambda, phi) {
+  var point = cartesian([lambda, phi]),
+      pole = abs(point[2]) === 1 && point[2],
+      odd = 0;
 
   for (var i = 0, n = edges.length; i < n; i += 5) {
     var arc = cartesianCross(cartesian([edges[i], edges[i + 1]]), cartesian([edges[i + 2], edges[i + 3]]));
-    cartesianNormalizeInPlace(arc);
-    var intersection = cartesianCross(normal, arc);
-    cartesianNormalizeInPlace(intersection);
-    var phiArc = -edges[i + 4] * asin(intersection[2]);
-    if (phi > phiArc || phi === phiArc && (arc[0] || arc[1])) ++winding;
+    odd ^= (pole || edges[i + 4] * cartesianDot(arc, point)) > 0;
   }
 
-  return winding;
+  return odd;
 }
 
 // The coordinates are multiplied by scale to give radians. If closed is 1, the
@@ -103,9 +98,11 @@ export default function(polygon, point, scale = 1, closed = 0) {
   // Second, count the number of times a segment crosses a lambda from the
   // point to the South pole.  If it is even, then the point is the same side
   // as the South pole.
+  //
+  // A point on the boundary can be found on either side.
 
   // sum and bound are 2π times areas in the plane, and area() returns half an
   // area: below −4π ε² in the plane, area() would be below −ε².
   bound *= quarterPi;
-  return (angle > epsilon || angle > -epsilon && (sum + bound < -2 * tau * epsilon2 || sum <= bound && area(polygon, scale * degrees) < -epsilon2)) ^ (edges.length && crossings(edges, point[1] * scale, lambda) & 1);
+  return (angle > epsilon || angle > -epsilon && (sum + bound < -2 * tau * epsilon2 || sum <= bound && area(polygon, scale * degrees) < -epsilon2)) ^ (edges.length && crossings(edges, lambda, point[1] * scale));
 }

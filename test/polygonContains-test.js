@@ -133,6 +133,13 @@ it("geoPolygonContains(touchingPole, Pole) returns true (issue #105)", () => {
   assert.strictEqual(polygonContains(polygon2, [60, 90]), 0);
 });
 
+it("geoPolygonContains(polarCap, pole) returns the expected value when an edge runs along the pole", () => {
+  // The start point of antimeridian clipping, on a cap closed through the pole.
+  const cap = [[-180, -90], [-180, -80], [-90, -80], [0, -80], [90, -80], [180, -80], [180, -90], [-180, -90]];
+  assert.strictEqual(polygonContains([cap], [-180, -90]), 1);
+  assert.strictEqual(polygonContains([cap.slice().reverse()], [-180, -90]), 0);
+});
+
 it("geoPolygonContains(southHemispherePoly) returns the expected value", () => {
   const polygon = [[[0, 0], [10, -40], [-10, -40], [0, 0]]];
   assert.strictEqual(polygonContains(polygon, [0,-40.2]), 1);
