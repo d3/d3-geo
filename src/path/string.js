@@ -1,5 +1,5 @@
 // Simple caching for constant-radius points.
-let cacheDigits, cacheAppend, cacheRadius, cacheCircle;
+let cacheDigits, cacheAppend, cacheRadius, cacheCircleAppend, cacheCircle;
 
 export default class PathString {
   constructor(digits) {
@@ -37,13 +37,13 @@ export default class PathString {
       }
       default: {
         this._append`M${x},${y}`;
-        if (this._radius !== cacheRadius || this._append !== cacheAppend) {
+        if (this._radius !== cacheRadius || this._append !== cacheCircleAppend) {
           const r = this._radius;
           const s = this._;
           this._ = ""; // stash the old string so we can cache the circle path fragment
           this._append`m0,${r}a${r},${r} 0 1,1 0,${-2 * r}a${r},${r} 0 1,1 0,${2 * r}z`;
           cacheRadius = r;
-          cacheAppend = this._append;
+          cacheCircleAppend = this._append;
           cacheCircle = this._;
           this._ = s;
         }

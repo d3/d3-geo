@@ -253,6 +253,24 @@ it("path(object) respects the specified digits", () => {
   assert.strictEqual(geoPath().digits(null)(line), "M3.141592653589793,2.718281828459045L2.718281828459045,3.141592653589793");
 });
 
+it("path(object) keeps the default digits after a point is drawn with other digits", () => {
+  const line = {type: "LineString", coordinates: [[Math.PI, Math.E], [Math.E, Math.PI]]};
+  const point = {type: "Point", coordinates: [Math.PI, Math.E]};
+  geoPath()(point);
+  geoPath().digits(1)(point);
+  assert.strictEqual(geoPath()(line), "M3.142,2.718L2.718,3.142");
+  geoPath()(point);
+  geoPath().digits(null)(point);
+  assert.strictEqual(geoPath()(line), "M3.142,2.718L2.718,3.142");
+});
+
+it("path(object) does not reuse a point circle drawn with other digits", () => {
+  const point = {type: "Point", coordinates: [Math.PI, Math.E]};
+  assert.strictEqual(geoPath().pointRadius(4.5678)(point), "M3.142,2.718m0,4.568a4.568,4.568 0 1,1 0,-9.136a4.568,4.568 0 1,1 0,9.136z");
+  assert.strictEqual(geoPath().digits(1).pointRadius(4.5678)(point), "M3.1,2.7m0,4.6a4.6,4.6 0 1,1 0,-9.1a4.6,4.6 0 1,1 0,9.1z");
+  assert.strictEqual(geoPath().digits(0).pointRadius(4.5678)(point), "M3,3m0,5a5,5 0 1,1 0,-9a5,5 0 1,1 0,9z");
+});
+
 it("path(object) handles variable-radius points with different digits", () => {
   const p1 = geoPath().digits(1);
   const p2 = geoPath().digits(2);
