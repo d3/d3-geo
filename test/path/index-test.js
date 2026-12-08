@@ -218,6 +218,13 @@ it("geoPath.digits(digits) returns the current path after setting the digits opt
   assert.strictEqual(geoPath().digits(), 3); // doesn’t affect default
 });
 
+it("geoPath.digits preserves the configured point radius", () => {
+  const path = geoPath().pointRadius(7);
+  const point = {type: "Point", coordinates: [1.25, 2.75]};
+  assert.strictEqual(path.digits(1)(point), "M1.3,2.8m0,7a7,7 0 1,1 0,-14a7,7 0 1,1 0,14z");
+  assert.strictEqual(path.digits(null)(point), "M1.25,2.75m0,7a7,7 0 1,1 0,-14a7,7 0 1,1 0,14z");
+});
+
 it("geoPath.digits(nullish) sets digits to null", () => {
   const path = geoPath();
   assert.strictEqual(path.digits(null).digits(), null);
