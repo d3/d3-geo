@@ -2,23 +2,27 @@ import {default as geoStream} from "../stream.js";
 import boundsStream from "../path/bounds.js";
 
 function fit(projection, fitBounds, object) {
-  var clip = projection.clipExtent && projection.clipExtent();
+  var scale = projection.scale(),
+      clip = projection.clipExtent && projection.clipExtent();
   projection.scale(150).translate([0, 0]);
   if (clip != null) projection.clipExtent(null);
   geoStream(object, projection.stream(boundsStream));
-  fitBounds(boundsStream.result());
+  fitBounds(boundsStream.result(), scale);
   if (clip != null) projection.clipExtent(clip);
   return projection;
 }
 
 export function fitExtent(projection, extent, object) {
-  return fit(projection, function(b) {
+  return fit(projection, function(b, scale) {
     var w = extent[1][0] - extent[0][0],
         h = extent[1][1] - extent[0][1],
-        k = Math.min(w / (b[1][0] - b[0][0]), h / (b[1][1] - b[0][1])),
+        dx = b[1][0] - b[0][0],
+        dy = b[1][1] - b[0][1],
+        point = dx === 0 && dy === 0,
+        k = point ? scale / 150 : Math.min(w / dx, h / dy),
         x = +extent[0][0] + (w - k * (b[1][0] + b[0][0])) / 2,
         y = +extent[0][1] + (h - k * (b[1][1] + b[0][1])) / 2;
-    projection.scale(150 * k).translate([x, y]);
+    projection.scale(point ? scale : 150 * k).translate([x, y]);
   }, object);
 }
 
@@ -27,21 +31,23 @@ export function fitSize(projection, size, object) {
 }
 
 export function fitWidth(projection, width, object) {
-  return fit(projection, function(b) {
+  return fit(projection, function(b, scale) {
     var w = +width,
-        k = w / (b[1][0] - b[0][0]),
+        dx = b[1][0] - b[0][0],
+        k = dx === 0 ? scale / 150 : w / dx,
         x = (w - k * (b[1][0] + b[0][0])) / 2,
         y = -k * b[0][1];
-    projection.scale(150 * k).translate([x, y]);
+    projection.scale(dx === 0 ? scale : 150 * k).translate([x, y]);
   }, object);
 }
 
 export function fitHeight(projection, height, object) {
-  return fit(projection, function(b) {
+  return fit(projection, function(b, scale) {
     var h = +height,
-        k = h / (b[1][1] - b[0][1]),
+        dy = b[1][1] - b[0][1],
+        k = dy === 0 ? scale / 150 : h / dy,
         x = -k * b[0][0],
         y = (h - k * (b[1][1] + b[0][1])) / 2;
-    projection.scale(150 * k).translate([x, y]);
+    projection.scale(dy === 0 ? scale : 150 * k).translate([x, y]);
   }, object);
 }

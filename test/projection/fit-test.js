@@ -236,3 +236,34 @@ it("projection.fitHeight(…) USA albersUsa", () => {
   assertInDelta(projection.scale(), 1983.902059, 1e-6);
   assertInDelta(projection.translate(), [832.054974, 443.516038], 1e-6);
 });
+
+it("projection.fitExtent(…) centers a single projected point at the current scale", () => {
+  const clip = [[0, 0], [10, 10]];
+  const point = {type: "Point", coordinates: [4.8885, 52.4039]};
+  const projection = geoMercator().scale(230).translate([7, 9]).clipExtent(clip);
+  assert.strictEqual(projection.fitExtent([[50, 100], [450, 300]], point), projection);
+  assert.strictEqual(projection.scale(), 230);
+  assertInDelta(projection(point.coordinates), [250, 200], 1e-6);
+  assert.deepStrictEqual(projection.clipExtent(), clip);
+});
+
+it("projection.fitSize(…) fits a line with only one nonzero dimension", () => {
+  const projection = geoEquirectangular();
+  projection.fitSize([300, 200], {type: "LineString", coordinates: [[0, -45], [0, 45]]});
+  assertInDelta(projection([0, -45]), [150, 200], 1e-6);
+  assertInDelta(projection([0, 45]), [150, 0], 1e-6);
+});
+
+it("projection.fitWidth(…) centers a zero-width point at the current scale", () => {
+  const point = {type: "Point", coordinates: [30, 20]};
+  const projection = geoEquirectangular().scale(200).fitWidth(300, point);
+  assert.strictEqual(projection.scale(), 200);
+  assertInDelta(projection(point.coordinates), [150, 0], 1e-6);
+});
+
+it("projection.fitHeight(…) centers a zero-height point at the current scale", () => {
+  const point = {type: "Point", coordinates: [30, 20]};
+  const projection = geoEquirectangular().scale(200).fitHeight(300, point);
+  assert.strictEqual(projection.scale(), 200);
+  assertInDelta(projection(point.coordinates), [0, 150], 1e-6);
+});
