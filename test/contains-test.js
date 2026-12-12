@@ -127,3 +127,8 @@ it("a FeatureCollection contains a point", () => {
 it("null contains nothing", () => {
   assert.strictEqual(geoContains(null, [0, 0]), false);
 });
+
+it("a point contains equivalent pole and antimeridian coordinates", () => {
+  assert.strictEqual(geoContains({type: "Point", coordinates: [-180, 40]}, [180, 40]), true);
+  assert.strictEqual(geoContains({type: "Point", coordinates: [0, 90]}, [135, 90]), true);
+});
