@@ -68,7 +68,7 @@ export default function(projection, context) {
       if (!(d >= 0)) throw new RangeError(`invalid digits: ${_}`);
       digits = d;
     }
-    if (context === null) contextStream = new PathString(digits);
+    if (context === null) path.context(null);
     return path;
   };
 
