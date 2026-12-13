@@ -67,22 +67,24 @@ function linePoint(lambda, phi) {
       if (phi < phi0) phi0 = phi;
       if (phi > phi1) phi1 = phi;
     }
-    if (antimeridian) {
-      if (lambda < lambda2) {
-        if (angle(lambda0, lambda) > angle(lambda0, lambda1)) lambda1 = lambda;
-      } else {
-        if (angle(lambda, lambda1) > angle(lambda0, lambda1)) lambda0 = lambda;
-      }
+    if (!antimeridian && lambda1 >= lambda0 && lambda2 >= lambda0 && lambda2 <= lambda1) {
+      if (lambda < lambda0) lambda0 = lambda;
+      if (lambda > lambda1) lambda1 = lambda;
     } else {
-      if (lambda1 >= lambda0) {
-        if (lambda < lambda0) lambda0 = lambda;
-        if (lambda > lambda1) lambda1 = lambda;
-      } else {
-        if (lambda > lambda2) {
-          if (angle(lambda0, lambda) > angle(lambda0, lambda1)) lambda1 = lambda;
-        } else {
-          if (angle(lambda, lambda1) > angle(lambda0, lambda1)) lambda0 = lambda;
-        }
+      // Extend in the direction of the shortest arc. Distances modulo 360 treat
+      // -180 and +180 as the same endpoint without losing full circles.
+      if (antimeridian) delta += delta > 0 ? -360 : 360;
+      var width = angle(lambda0, lambda1), previous, current;
+      if (width < 360 && delta > 0) {
+        previous = angle(lambda0, lambda2) % 360;
+        current = angle(lambda0, lambda) % 360;
+        if (current < previous) lambda0 = -(lambda1 = 180);
+        else if (current > width) lambda1 = lambda;
+      } else if (width < 360 && delta < 0) {
+        previous = angle(lambda2, lambda1) % 360;
+        current = angle(lambda, lambda1) % 360;
+        if (current < previous) lambda0 = -(lambda1 = 180);
+        else if (current > width) lambda0 = lambda;
       }
     }
   } else {
@@ -137,38 +139,24 @@ function rangeCompare(a, b) {
   return a[0] - b[0];
 }
 
-function rangeContains(range, x) {
-  return range[0] <= range[1] ? range[0] <= x && x <= range[1] : x < range[0] || range[1] < x;
-}
-
 export default function(feature) {
-  var i, n, a, b, merged, deltaMax, delta;
+  var i, n, a, b, k, end, deltaMax, delta;
 
   phi1 = lambda1 = -(lambda0 = phi0 = Infinity);
   ranges = [];
   stream(feature, boundsStream);
 
-  // First, sort ranges by their minimum longitudes.
+  // Sort the ranges by their minimum longitudes, then find the largest gap
+  // between them: the bounding box is the inverse of this gap. Going around
+  // twice, a range that crosses the antimeridian also covers the first ones.
   if (n = ranges.length) {
     ranges.sort(rangeCompare);
-
-    // Then, merge any ranges that overlap.
-    for (i = 1, a = ranges[0], merged = [a]; i < n; ++i) {
-      b = ranges[i];
-      if (rangeContains(a, b[0]) || rangeContains(a, b[1])) {
-        if (angle(a[0], b[1]) > angle(a[0], a[1])) a[1] = b[1];
-        if (angle(b[0], a[1]) > angle(a[0], a[1])) a[0] = b[0];
-      } else {
-        merged.push(a = b);
-      }
+    for (deltaMax = 0, end = -Infinity, i = 0; i < 2 * n; ++i) {
+      a = ranges[i % n], k = i < n ? 0 : 360;
+      if (i >= n && (delta = a[0] + k - end) > deltaMax) deltaMax = delta, lambda0 = a[0], lambda1 = b[1];
+      if ((delta = a[1] + k + (a[1] < a[0] ? 360 : 0)) > end) end = delta, b = a;
     }
-
-    // Finally, find the largest gap between the merged ranges.
-    // The final bounding box will be the inverse of this gap.
-    for (deltaMax = -Infinity, n = merged.length - 1, i = 0, a = merged[n]; i <= n; a = b, ++i) {
-      b = merged[i];
-      if ((delta = angle(a[1], b[0])) > deltaMax) deltaMax = delta, lambda0 = b[0], lambda1 = a[1];
-    }
+    if (!deltaMax) lambda0 = -(lambda1 = 180);
   }
 
   ranges = range = null;
