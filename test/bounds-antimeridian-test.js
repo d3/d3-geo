@@ -59,3 +59,14 @@ for (const direction of [1, -1]) {
     assert.deepStrictEqual(geoBounds({type: "LineString", coordinates}), [[-180, 0], [180, 0]]);
   });
 }
+
+it("bounds: antimeridian MultiPolygon with an islet inside the range of the Fiji polygon", () => {
+  const islet = [[-179.95, -16.6], [-179.95, -16.56], [-179.92, -16.56], [-179.92, -16.6], [-179.95, -16.6]];
+  const [[x0], [x1]] = geoBounds({type: "MultiPolygon", coordinates: [[[...fiji, fiji[0]]], [islet]]});
+  assert.deepStrictEqual([x0, x1], fijiBounds.map(([x]) => x));
+});
+
+it("bounds: MultiLineString whose lines cover all longitudes together", () => {
+  const coordinates = [[[0, 0], [130, 0]], [[120, 0], [-110, 0]], [[-120, 0], [10, 0]]];
+  assert.deepStrictEqual(geoBounds({type: "MultiLineString", coordinates}), [[-180, 0], [180, 0]]);
+});
