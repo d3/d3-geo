@@ -1,16 +1,15 @@
 import {abs, atan2, cos, radians, sin, sqrt} from "./math.js";
 
-// The same formula as geoLength.
+// The same formula as geoLength. The difference of longitudes is reduced
+// modulo 360°, and the cosine of a latitude is the sine of its complement, in
+// degrees: equivalent coordinates (longitudes 360° apart, or any longitude at
+// a pole) are then at distance zero.
 export default function(a, b) {
-  var lambda0 = a[0] * radians,
-      phi0 = a[1] * radians,
-      lambda1 = b[0] * radians,
-      phi1 = b[1] * radians,
-      sinPhi0 = sin(phi0),
-      cosPhi0 = cos(phi0),
-      sinPhi1 = sin(phi1),
-      cosPhi1 = cos(phi1),
-      delta = abs(lambda1 - lambda0),
+  var sinPhi0 = sin(a[1] * radians),
+      cosPhi0 = sin((90 - abs(a[1])) * radians),
+      sinPhi1 = sin(b[1] * radians),
+      cosPhi1 = sin((90 - abs(b[1])) * radians),
+      delta = (b[0] - a[0]) % 360 * radians,
       cosDelta = cos(delta),
       sinDelta = sin(delta),
       x = cosPhi1 * sinDelta,

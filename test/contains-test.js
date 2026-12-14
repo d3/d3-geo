@@ -19,6 +19,19 @@ it("a MultiPoint contains any of its points", () => {
   assert.strictEqual(geoContains({type: "MultiPoint", coordinates: [[0, 0], [1,2]]}, [1, 3]), false);
 });
 
+it("a point contains equivalent coordinates", () => {
+  assert.strictEqual(geoContains({type: "Point", coordinates: [-180, 40]}, [180, 40]), true);
+  assert.strictEqual(geoContains({type: "Point", coordinates: [190, 40]}, [-170, 40]), true);
+  assert.strictEqual(geoContains({type: "Point", coordinates: [0, 90]}, [135, 90]), true);
+  assert.strictEqual(geoContains({type: "MultiPoint", coordinates: [[1, 2], [-180, -90]]}, [42, -90]), true);
+  assert.strictEqual(geoContains({type: "Point", coordinates: [0, 90]}, [0, -90]), false);
+});
+
+it("a line contains equivalent coordinates of its vertices", () => {
+  assert.strictEqual(geoContains({type: "LineString", coordinates: [[-180, 40], [-170, 40]]}, [180, 40]), true);
+  assert.strictEqual(geoContains({type: "LineString", coordinates: [[10, 90], [10, 80]]}, [-135, 90]), true);
+});
+
 it("a LineString contains any point on the Great Circle path", () => {
   assert.strictEqual(geoContains({type: "LineString", coordinates: [[0, 0], [1,2]]}, [0, 0]), true);
   assert.strictEqual(geoContains({type: "LineString", coordinates: [[0, 0], [1,2]]}, [1, 2]), true);
