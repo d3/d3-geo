@@ -6,9 +6,6 @@ import {merge} from "d3-array";
 
 var clipMax = 1e9, clipMin = -clipMax;
 
-// TODO Use d3-polygon’s polygonContains here for the ring check?
-// TODO Eliminate duplicate buffering in clipBuffer and polygon.push?
-
 export default function clipRectangle(x0, y0, x1, y1) {
 
   function visible(x, y) {
@@ -52,8 +49,8 @@ export default function clipRectangle(x0, y0, x1, y1) {
     var activeStream = stream,
         bufferStream = clipBuffer(),
         segments,
-        polygon,
-        ring,
+        winding,
+        ax, ay, // previous point before clamping
         x__, y__, v__, // first point
         x_, y_, v_, // previous point
         first,
@@ -71,28 +68,13 @@ export default function clipRectangle(x0, y0, x1, y1) {
       if (visible(x, y)) activeStream.point(x, y);
     }
 
-    function polygonInside() {
-      var winding = 0;
-
-      for (var i = 0, n = polygon.length; i < n; ++i) {
-        for (var ring = polygon[i], j = 1, m = ring.length, point = ring[0], a0, a1, b0 = point[0], b1 = point[1]; j < m; ++j) {
-          a0 = b0, a1 = b1, point = ring[j], b0 = point[0], b1 = point[1];
-          if (a1 <= y1) { if (b1 > y1 && (b0 - a0) * (y1 - a1) > (b1 - a1) * (x0 - a0)) ++winding; }
-          else { if (b1 <= y1 && (b0 - a0) * (y1 - a1) < (b1 - a1) * (x0 - a0)) --winding; }
-        }
-      }
-
-      return winding;
-    }
-
     // Buffer geometry within a polygon and then clip it en masse.
     function polygonStart() {
-      activeStream = bufferStream, segments = [], polygon = [], clean = true;
+      activeStream = bufferStream, segments = [], winding = 0, clean = true;
     }
 
     function polygonEnd() {
-      var startInside = polygonInside(),
-          cleanInside = clean && startInside,
+      var cleanInside = clean && winding,
           visible = (segments = merge(segments)).length;
       if (cleanInside || visible) {
         stream.polygonStart();
@@ -102,16 +84,15 @@ export default function clipRectangle(x0, y0, x1, y1) {
           stream.lineEnd();
         }
         if (visible) {
-          clipRejoin(segments, compareIntersection, startInside, interpolate, stream);
+          clipRejoin(segments, compareIntersection, winding, interpolate, stream);
         }
         stream.polygonEnd();
       }
-      activeStream = stream, segments = polygon = ring = null;
+      activeStream = stream, segments = null;
     }
 
     function lineStart() {
       clipStream.point = linePoint;
-      if (polygon) polygon.push(ring = []);
       first = true;
       v_ = false;
       x_ = y_ = NaN;
@@ -132,7 +113,14 @@ export default function clipRectangle(x0, y0, x1, y1) {
 
     function linePoint(x, y) {
       var v = visible(x, y);
-      if (polygon) ring.push([x, y]);
+      // Count crossings at the clip corner before clipping can clamp the coordinates.
+      if (segments) {
+        if (!first) {
+          if (ay <= y1) { if (y > y1 && (x - ax) * (y1 - ay) > (y - ay) * (x0 - ax)) ++winding; }
+          else { if (y <= y1 && (x - ax) * (y1 - ay) < (y - ay) * (x0 - ax)) --winding; }
+        }
+        ax = x, ay = y;
+      }
       if (first) {
         x__ = x, y__ = y, v__ = v;
         first = false;
