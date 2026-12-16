@@ -4,6 +4,7 @@ import noop from "./noop.js";
 import stream from "./stream.js";
 
 var lengthSum,
+    lambda00, phi00,
     lambda0,
     sinPhi0,
     cosPhi0;
@@ -13,8 +14,12 @@ var lengthStream = {
   point: noop,
   lineStart: lengthLineStart,
   lineEnd: noop,
-  polygonStart: noop,
-  polygonEnd: noop
+  polygonStart: function() {
+    lengthStream.lineStart = lengthRingStart;
+  },
+  polygonEnd: function() {
+    lengthStream.lineStart = lengthLineStart;
+  }
 };
 
 function lengthLineStart() {
@@ -24,6 +29,21 @@ function lengthLineStart() {
 
 function lengthLineEnd() {
   lengthStream.point = lengthStream.lineEnd = noop;
+}
+
+function lengthRingStart() {
+  lengthStream.point = lengthRingPointFirst;
+  lengthStream.lineEnd = lengthLineEnd;
+}
+
+function lengthRingPointFirst(lambda, phi) {
+  lengthPointFirst(lambda00 = lambda, phi00 = phi);
+  lengthStream.lineEnd = lengthRingEnd;
+}
+
+function lengthRingEnd() {
+  lengthPoint(lambda00, phi00);
+  lengthLineEnd();
 }
 
 function lengthPointFirst(lambda, phi) {
