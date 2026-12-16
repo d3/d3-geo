@@ -20,16 +20,25 @@ it("geoLength(MultiLineString) returns the sum of its great-arc segments", () =>
 });
 
 it("geoLength(Polygon) returns the length of its perimeter", () => {
-  assertInDelta(geoLength({type: "Polygon", coordinates: [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]]}), 0.157008, 1e-6);
+  assertInDelta(geoLength({type: "Polygon", coordinates: [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]]}), 0.209368, 1e-6);
 });
 
 it("geoLength(Polygon) returns the length of its perimeter, including holes", () => {
-  assertInDelta(geoLength({type: "Polygon", coordinates: [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]]}), 0.209354, 1e-6);
+  assertInDelta(geoLength({type: "Polygon", coordinates: [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]]}), 0.279168, 1e-6);
 });
 
 it("geoLength(MultiPolygon) returns the summed length of the perimeters", () => {
-  assertInDelta(geoLength({type: "MultiPolygon", coordinates: [[[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]]]}), 0.157008, 1e-6);
-  assertInDelta(geoLength({type: "MultiPolygon", coordinates: [[[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]], [[[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]]]}), 0.209354, 1e-6);
+  assertInDelta(geoLength({type: "MultiPolygon", coordinates: [[[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]]]}), 0.209368, 1e-6);
+  assertInDelta(geoLength({type: "MultiPolygon", coordinates: [[[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]], [[[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]]]}), 0.279168, 1e-6);
+});
+
+it("geoLength closes polygon rings but not subsequent lines", () => {
+  assertInDelta(geoLength({
+    type: "GeometryCollection", geometries: [
+      {type: "Polygon", coordinates: [[[0, 0], [0, 90], [90, 0], [0, 0]]]},
+      {type: "LineString", coordinates: [[0, 0], [90, 0]]}
+    ]
+  }), 2 * Math.PI, 1e-6);
 });
 
 it("geoLength(FeatureCollection) returns the sum of its features’ lengths", () => {
