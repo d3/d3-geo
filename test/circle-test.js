@@ -28,6 +28,18 @@ it("circle: the closing point is a copy of the first point", () => {
   assert.notStrictEqual(ring[0], ring[ring.length - 1]);
 });
 
+it("circle keeps every sample before the closing point", () => {
+  const circle = geoCircle().center([0, 90]);
+  const [ring] = circle.precision(70)().coordinates;
+  assertInDelta(ring, [[0, 0], [-70, 0], [-140, 0], [150, 0], [80, 0], [10, 0], [0, 0]], 1e-6);
+  assert.deepStrictEqual(ring[ring.length - 1], ring[0]);
+});
+
+it("circle replaces a sample beyond the closing point", () => {
+  const [ring] = geoCircle().center([0, 90]).precision(100)().coordinates;
+  assertInDelta(ring, [[0, 0], [-100, 0], [160, 0], [60, 0], [0, 0]], 1e-6);
+});
+
 it("circle.precision(0) produces an empty ring", () => {
   assert.deepStrictEqual(geoCircle().precision(0)(), {type: "Polygon", coordinates: [[]]});
 });

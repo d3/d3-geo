@@ -1,6 +1,6 @@
 import {cartesian, cartesianNormalizeInPlace, spherical} from "./cartesian.js";
 import constant from "./constant.js";
-import {acos, cos, degrees, epsilon, radians, sin, tau} from "./math.js";
+import {acos, cos, degrees, epsilon, epsilon2, radians, sin, tau} from "./math.js";
 import {rotateRadians} from "./rotation.js";
 
 // Generates a circle centered at [0°, 0°], with a given radius and precision.
@@ -51,7 +51,11 @@ export default function() {
     ring = [];
     rotate = rotateRadians(-c[0] * radians, -c[1] * radians, 0).invert;
     circleStream(stream, r, p, 1);
-    if (ring.length) ring[ring.length - 1] = ring[0].slice();
+    if (ring.length) {
+      // The sampler may stop just before or after a full turn.
+      if ((ring.length - 1) * p >= tau - epsilon2) ring.pop();
+      ring.push(ring[0].slice());
+    }
     c = {type: "Polygon", coordinates: [ring]};
     ring = rotate = null;
     return c;
