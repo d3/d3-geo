@@ -103,6 +103,17 @@ it("bounds: LineString - containing an inflection point in the Southern hemisphe
   }), [[-45, -67.792345], [45, -60]], 1e-6);
 });
 
+it("bounds: LineString - opposite meridians across the equator", () => {
+  assert.deepStrictEqual(geoBounds({
+    type: "LineString",
+    coordinates: [[-170, 20], [10, -60]]
+  }), [[-170, -90], [10, 20]]);
+  assert.deepStrictEqual(geoBounds({
+    type: "LineString",
+    coordinates: [[-170, -20], [10, 60]]
+  }), [[-170, -20], [10, 90]]);
+});
+
 it("bounds: MultiLineString", () => {
   assert.deepStrictEqual(geoBounds({
     type: "MultiLineString",
@@ -209,6 +220,34 @@ it("bounds: Polygon - larger than a hemisphere, excluding both poles", () => {
     type: "Polygon",
     coordinates: [[[10, 80], [170, 80], [-170, 80], [-10, 80], [-10, 0], [-10, -80], [-170, -80], [170, -80], [10, -80], [10, 0], [10, 80]]]
   }), [[10, -88.246216], [-10, 88.246216]], 1e-6);
+});
+
+it("bounds: Polygon - North pole", () => {
+  assert.deepStrictEqual(geoBounds({
+    type: "Polygon",
+    coordinates: [[[-60, 80], [180, 80], [60, 80], [-60, 80]]]
+  }), [[-180, 80], [180, 90]]);
+});
+
+it("bounds: Polygon - larger than a hemisphere, North pole", () => {
+  assertInDelta(geoBounds({
+    type: "Polygon",
+    coordinates: [[[10, -80], [-10, -80], [-170, -80], [170, -80], [10, -80]]]
+  }), [[-180, -88.246216], [180, 90]], 1e-6);
+});
+
+it("bounds: Polygon - enclosing the North Pole with an edge through the South Pole", () => {
+  assert.deepStrictEqual(geoBounds({
+    type: "Polygon",
+    coordinates: [[[-81.75, -80], [-171.75, -80], [98.25, -80], [-81.75, -80]]]
+  }), [[-180, -90], [180, 90]]);
+});
+
+it("bounds: Polygon - nearly antipodal edge through the South Pole", () => {
+  assert.deepStrictEqual(geoBounds({
+    type: "Polygon",
+    coordinates: [[[-179, 89], [91, -80], [1, -89.0000000000001], [-179, 89]]]
+  }), [[-180, -90], [180, 90]]);
 });
 
 it("bounds: Polygon - South pole", () => {
