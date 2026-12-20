@@ -5,7 +5,7 @@ import {abs, degrees, epsilon, radians} from "./math.js";
 import stream from "./stream.js";
 
 var lambda0, phi0, lambda1, phi1, // bounds
-    lambda2, // previous lambda-coordinate
+    lambda2, phi2, // previous point
     lambda00, phi00, // first point
     p0, // previous 3D point
     deltaSum,
@@ -28,9 +28,11 @@ var boundsStream = {
     boundsStream.point = boundsPoint;
     boundsStream.lineStart = boundsLineStart;
     boundsStream.lineEnd = boundsLineEnd;
-    if (areaRingSum < 0) lambda0 = -(lambda1 = 180), phi0 = -(phi1 = 90);
-    else if (deltaSum > epsilon) phi1 = 90;
+    // A ring around the North Pole can have negative signed area.
+    // Check the winding before assuming both poles are included.
+    if (deltaSum > epsilon) phi1 = 90;
     else if (deltaSum < -epsilon) phi0 = -90;
+    else if (areaRingSum < 0) lambda0 = -(lambda1 = 180), phi0 = -(phi1 = 90);
     range[0] = lambda0, range[1] = lambda1;
   },
   sphere: function() {
@@ -57,7 +59,12 @@ function linePoint(lambda, phi) {
         lambdai = inflection[0] * degrees * sign,
         phii,
         antimeridian = abs(delta) > 180;
-    if (antimeridian ^ (sign * lambda2 < lambdai && lambdai < sign * lambda)) {
+    // On opposite meridians the great-circle extremum is at a pole,
+    // where its longitude is undefined. The endpoint latitudes select the pole.
+    if (abs(delta) === 180 && phi2 !== -phi) {
+      if (phi2 > -phi) phi1 = 90;
+      else phi0 = -90;
+    } else if (antimeridian ^ (sign * lambda2 < lambdai && lambdai < sign * lambda)) {
       phii = inflection[1] * degrees;
       if (phii > phi1) phi1 = phii;
     } else if (lambdai = (lambdai + 360) % 360 - 180, antimeridian ^ (sign * lambda2 < lambdai && lambdai < sign * lambda)) {
@@ -90,7 +97,7 @@ function linePoint(lambda, phi) {
   }
   if (phi < phi0) phi0 = phi;
   if (phi > phi1) phi1 = phi;
-  p0 = p, lambda2 = lambda;
+  p0 = p, lambda2 = lambda, phi2 = +phi;
 }
 
 function boundsLineStart() {
