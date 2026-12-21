@@ -1,19 +1,73 @@
-import {epsilon} from "../math.js";
+import {epsilon, halfPi, pi, radians} from "../math.js";
+import polygonContains from "../polygonContains.js";
 import albers from "./albers.js";
 import conicEqualArea from "./conicEqualArea.js";
 import {fitExtent, fitSize, fitWidth, fitHeight} from "./fit.js";
 
+// The longitudes and latitudes (in degrees) that are visible in the clip region
+// of each projection, with a margin of 2° or more.
+var bounds = [
+  [-138, 19, -55, 55], // lower 48
+  [-207, 46, -112, 74], // Alaska
+  [-163, 16, -152, 25] // Hawaii
+];
+
+// Returns the streams that can see the given lines, or the given polygon. If
+// the lines fit in a small box that is away from a region, they don’t cross it,
+// and a polygon contains either all of that region or none of it. As the region
+// is then connected to the South pole, testing the latter tells which.
+function visibleStreams(streams, lines, isPolygon) {
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const line of lines) {
+    for (const [x, y] of line) {
+      if (!(x >= -180 && x <= 180)) return streams;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+
+  // Across 20° of longitude, a great arc strays less than 0.5° from the box.
+  if (!(x1 - x0 <= 20)) return streams;
+  var visible = streams.filter((_, i) => {
+    var [bx0, by0, bx1, by1] = bounds[i];
+    return y0 <= by1 && y1 >= by0 && (x0 <= bx1 && x1 >= bx0 || x1 - 360 >= bx0);
+  });
+  return visible.length < streams.length && isPolygon
+      && polygonContains(lines.map(line => line.map(([x, y]) => [x * radians, y * radians])), [-pi, -halfPi])
+      ? streams : visible;
+}
+
 // The projections must have mutually exclusive clip regions on the sphere,
 // as this will avoid emitting interleaving lines and polygons.
 function multiplex(streams) {
-  var n = streams.length;
+  var lines = [], line = null, polygon = false;
+
+  function point(x, y) {
+    if (line) line.push([x, y]);
+    else for (const stream of streams) stream.point(x, y);
+  }
+
+  function flush() {
+    var visible = visibleStreams(streams, lines, polygon);
+    if (polygon) for (const stream of visible) stream.polygonStart();
+    for (const line of lines) {
+      for (const stream of visible) stream.lineStart();
+      for (const [x, y] of line) for (const stream of visible) stream.point(x, y);
+      for (const stream of visible) stream.lineEnd();
+    }
+    if (polygon) for (const stream of visible) stream.polygonEnd();
+    lines = [];
+  }
+
   return {
-    point: function(x, y) { var i = -1; while (++i < n) streams[i].point(x, y); },
-    sphere: function() { var i = -1; while (++i < n) streams[i].sphere(); },
-    lineStart: function() { var i = -1; while (++i < n) streams[i].lineStart(); },
-    lineEnd: function() { var i = -1; while (++i < n) streams[i].lineEnd(); },
-    polygonStart: function() { var i = -1; while (++i < n) streams[i].polygonStart(); },
-    polygonEnd: function() { var i = -1; while (++i < n) streams[i].polygonEnd(); }
+    point: point,
+    sphere: function() { for (const stream of streams) stream.sphere(); },
+    lineStart: function() { lines.push(line = []); },
+    lineEnd: function() { line = null; if (!polygon) flush(); },
+    polygonStart: function() { polygon = true; },
+    polygonEnd: function() { flush(); polygon = false; }
   };
 }
 
