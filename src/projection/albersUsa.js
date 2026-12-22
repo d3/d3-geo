@@ -4,57 +4,55 @@ import albers from "./albers.js";
 import conicEqualArea from "./conicEqualArea.js";
 import {fitExtent, fitSize, fitWidth, fitHeight} from "./fit.js";
 
-// The longitudes and latitudes [x0, y0, x1, y1] that contain the clip region
-// of each projection, with a margin of 2°. Alaska extends west of −180°.
-var regions = [[-138, 19, -55, 55], [-207, 46, -112, 74], [-163, 16, -152, 25]];
-
 // The projections must have mutually exclusive clip regions on the sphere,
 // as this will avoid emitting interleaving lines and polygons.
 //
-// Each line or polygon is buffered, then sent only to the projections whose
-// region it can reach. If its points span 20° of longitude or less, its edges
-// stay within 1° of their bounding box, and don’t cross a region outside the
-// box. A polygon then contains all of that region if it contains the South
-// pole, as tested by the clip, or none of it.
-function multiplex(streams) {
-  var lines = [], line, polygon;
+// Each line or polygon goes to the lower 48 as it comes. It is buffered, then
+// sent to Alaska and Hawaii only if it can reach their region. If its points
+// span 20° of longitude or less, its edges stay within 1° of their bounding
+// box. Alaska is then out of reach if the box is south of 46°N, or between
+// 112°W and 153°E; Hawaii, if the box is north of 25°N, or between 152°W and
+// 197°E (163°W). These bounds are 2° or more away from the clip regions. A
+// polygon then contains all of the region if it contains the South pole, as
+// tested by the clip, or none of it. The pieces of a line that reaches several
+// regions come out region by region, the lower 48 first.
+function multiplex(lower48, insets) {
+  var lines = [], line, polygon, x0, y0, x1, y1;
 
   function flush() {
-    var x0 = Infinity, y0 = x0, x1 = -x0, y1 = x1, visible = streams;
-    for (const l of lines) {
-      for (const [x, y] of l) {
-        x0 = Math.min(x0, x), y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x), y1 = Math.max(y1, y);
-      }
-    }
+    var visible = insets;
     // The bounds are NaN if a coordinate is NaN.
-    if (x0 >= -180 && x1 <= 180 && x1 - x0 <= 20 && y0 <= y1
-        && !(polygon && polygonContains(lines.map(l => l.map(([x, y]) => [x * radians, y * radians])), [-pi, -halfPi]))) {
-      visible = streams.filter((_, i) => {
-        var [rx0, ry0, rx1, ry1] = regions[i];
-        return y0 <= ry1 && y1 >= ry0 && (x0 <= rx1 && x1 >= rx0 || x1 - 360 >= rx0);
-      });
+    if (x1 - x0 <= 20 && y0 <= y1
+        && !(polygon && polygonContains(lines.map(l => l.map(p => [p[0] * radians, p[1] * radians])), [-pi, -halfPi]))) {
+      visible = insets.filter((_, i) => i
+          ? y0 <= 25 && (x0 <= -152 || x1 >= 197)
+          : y1 >= 46 && (x0 <= -112 || x1 >= 153));
     }
-    if (polygon) for (const stream of visible) stream.polygonStart();
-    for (const l of lines) {
-      for (const stream of visible) stream.lineStart();
-      for (const [x, y] of l) for (const stream of visible) stream.point(x, y);
-      for (const stream of visible) stream.lineEnd();
+    for (const stream of visible) {
+      if (polygon) stream.polygonStart();
+      for (const l of lines) {
+        stream.lineStart();
+        for (const p of l) stream.point(p[0], p[1]);
+        stream.lineEnd();
+      }
+      if (polygon) stream.polygonEnd();
     }
-    if (polygon) for (const stream of visible) stream.polygonEnd();
-    lines = [];
+    lines = [], x0 = y0 = Infinity, x1 = y1 = -Infinity;
   }
+
+  flush(); // starts with an empty buffer
 
   return {
     point: function(x, y) {
-      if (line) line.push([x, y]);
-      else for (const stream of streams) stream.point(x, y);
+      lower48.point(x, y);
+      if (line) line.push([x, y]), x0 = Math.min(x0, x), y0 = Math.min(y0, y), x1 = Math.max(x1, x), y1 = Math.max(y1, y);
+      else for (const stream of insets) stream.point(x, y);
     },
-    sphere: function() { for (const stream of streams) stream.sphere(); },
-    lineStart: function() { lines.push(line = []); },
-    lineEnd: function() { line = null; if (!polygon) flush(); },
-    polygonStart: function() { polygon = true; },
-    polygonEnd: function() { flush(); polygon = false; }
+    sphere: function() { lower48.sphere(); for (const stream of insets) stream.sphere(); },
+    lineStart: function() { lower48.lineStart(); lines.push(line = []); },
+    lineEnd: function() { lower48.lineEnd(); line = null; if (!polygon) flush(); },
+    polygonStart: function() { lower48.polygonStart(); polygon = true; },
+    polygonEnd: function() { lower48.polygonEnd(); flush(); polygon = false; }
   };
 }
 
@@ -90,7 +88,7 @@ export default function() {
   };
 
   albersUsa.stream = function(stream) {
-    return cache && cacheStream === stream ? cache : cache = multiplex([lower48.stream(cacheStream = stream), alaska.stream(stream), hawaii.stream(stream)]);
+    return cache && cacheStream === stream ? cache : cache = multiplex(lower48.stream(cacheStream = stream), [alaska.stream(stream), hawaii.stream(stream)]);
   };
 
   albersUsa.precision = function(_) {
