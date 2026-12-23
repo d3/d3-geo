@@ -81,7 +81,7 @@ export default function(pointVisible, clipLine, interpolate, start) {
     }
 
     function ringEnd() {
-      pointRing(ring[0][0], ring[0][1]);
+      if (ring.length) pointRing(ring[0][0], ring[0][1]);
       ringSink.lineEnd();
 
       var clean = ringSink.clean(),

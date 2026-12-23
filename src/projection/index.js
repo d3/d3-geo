@@ -24,6 +24,30 @@ function transformRotate(rotate) {
   });
 }
 
+// A single reflection reverses winding. Restore it before planar clipping.
+var reverseRings = transformer({
+  polygonStart: function() {
+    this.ring = [];
+    this.stream.polygonStart();
+  },
+  polygonEnd: function() {
+    this.ring = null;
+    this.stream.polygonEnd();
+  },
+  point: function(x, y) {
+    if (this.ring) this.ring.push(x, y);
+    else this.stream.point(x, y);
+  },
+  lineEnd: function() {
+    var ring = this.ring;
+    if (ring) {
+      for (var i = ring.length; i > 0; i -= 2) this.stream.point(ring[i - 2], ring[i - 1]);
+      ring.length = 0;
+    }
+    this.stream.lineEnd();
+  }
+});
+
 function scaleTranslate(k, dx, dy, sx, sy) {
   function transform(x, y) {
     x *= sx; y *= sy;
@@ -67,7 +91,7 @@ export function projectionMutator(projectAt) {
       deltaLambda = 0, deltaPhi = 0, deltaGamma = 0, rotate, // pre-rotate
       alpha = 0, // post-rotate angle
       sx = 1, // reflectX
-      sy = 1, // reflectX
+      sy = 1, // reflectY
       theta = null, preclip = clipAntimeridian, // pre-clip angle
       x0 = null, y0, x1, y1, postclip = identity, // post-clip extent
       delta2 = 0.5, // precision
@@ -87,7 +111,10 @@ export function projectionMutator(projectAt) {
   }
 
   projection.stream = function(stream) {
-    return cache && cacheStream === stream ? cache : cache = transformRadians(transformRotate(rotate)(preclip(projectResample(postclip(cacheStream = stream)))));
+    if (cache && cacheStream === stream) return cache;
+    stream = postclip(cacheStream = stream);
+    if (sx * sy < 0) stream = reverseRings(stream);
+    return cache = transformRadians(transformRotate(rotate)(preclip(projectResample(stream))));
   };
 
   projection.preclip = function(_) {
