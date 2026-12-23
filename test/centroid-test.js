@@ -127,6 +127,11 @@ it("the centroid of a spherical square touching the antimeridian", () => {
   assertInDelta(geoCentroid({type: "Polygon", coordinates: [[[-180, 0], [-180, 10], [-179, 10], [-179, 0], [-180, 0]]]}), [-179.5, 4.987448], 1e-6);
 });
 
+it("the centroid of a polygon with an edge longer than 90°", () => {
+  assertInDelta(geoCentroid({type: "Polygon", coordinates: [[[0, 0], [0, 60], [150, 60], [150, 0], [0, 0]]]}), [75, 39.267559], 1e-6);
+  assertInDelta(geoCentroid({type: "Polygon", coordinates: [[[0, 0], [0, 60], [150, 60], [150, 0], [75, 0], [0, 0]]]}), [75, 39.267559], 1e-6);
+});
+
 it("concentric rings", () => {
   const circle = geoCircle().center([0, 45]),
       coordinates = circle.radius(60)().coordinates;
