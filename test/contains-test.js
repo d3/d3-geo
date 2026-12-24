@@ -64,6 +64,12 @@ it("a Polygon contains a point", () => {
   assert.strictEqual(geoContains(polygon, [-180, 0]), false);
 });
 
+it("a Polygon contains a point, with coordinates given as strings", () => {
+  const polygon = {type: "Polygon", coordinates: [[["0", "0"], ["0", "10"], ["10", "10"], ["10", "0"], ["0", "0"]]]};
+  assert.strictEqual(geoContains(polygon, ["5", "5"]), true);
+  assert.strictEqual(geoContains(polygon, ["15", "5"]), false);
+});
+
 it("a Polygon with a hole doesn't contain a point", () => {
   const outer = geoCircle().radius(60)().coordinates[0],
       inner = geoCircle().radius(3)().coordinates[0],
@@ -71,6 +77,34 @@ it("a Polygon with a hole doesn't contain a point", () => {
   assert.strictEqual(geoContains(polygon, [1, 1]), false);
   assert.strictEqual(geoContains(polygon, [5, 0]), true);
   assert.strictEqual(geoContains(polygon, [65, 0]), false);
+});
+
+it("a Polygon follows the orientation of its ring on the sphere, not in the longitude–latitude plane", () => {
+  // The arc from [60, 70] to [0, 70] reaches 72.5°N at 30°E, north of [30, 71]:
+  // the ring is clockwise in the plane and counterclockwise on the sphere. The
+  // polygon is the sphere minus the triangle, and geoArea returns 12.56.
+  const triangle = {type: "Polygon", coordinates: [[[0, 70], [30, 71], [60, 70], [0, 70]]]};
+  assert.strictEqual(geoContains(triangle, [30, 71.5]), false);
+  assert.strictEqual(geoContains(triangle, [30, 70.5]), true);
+  assert.strictEqual(geoContains(triangle, [0, 0]), true);
+  // The arc from [1, 45] to [0, 45] reaches 45.00109°N at 0.5°E.
+  const sliver = {type: "Polygon", coordinates: [[[0, 45], [0.5, 45.0005], [1, 45], [0, 45]]]};
+  assert.strictEqual(geoContains(sliver, [0.5, 45.0008]), false);
+  assert.strictEqual(geoContains(sliver, [0.5, 45.0002]), true);
+  assert.strictEqual(geoContains(sliver, [0, 0]), true);
+});
+
+it("a Polygon whose ring intersects itself contains the expected points, for loops of different sizes", () => {
+  // A small clockwise loop, west of a large counterclockwise loop.
+  const bowtie = {type: "Polygon", coordinates: [[[0, -1], [0, 1], [30, -15], [30, 15], [0, -1]]]};
+  assert.strictEqual(geoContains(bowtie, [0.5, 0]), false);
+  assert.strictEqual(geoContains(bowtie, [20, 0]), false);
+  assert.strictEqual(geoContains(bowtie, [-100, 0]), true);
+  // Two counterclockwise lobes that touch at their westernmost vertex.
+  const lobes = {type: "Polygon", coordinates: [[[0, 0], [10, 2], [10, 8], [0, 0], [10, -8], [10, -2], [0, 0]]]};
+  assert.strictEqual(geoContains(lobes, [8, 4]), false);
+  assert.strictEqual(geoContains(lobes, [8, -4]), false);
+  assert.strictEqual(geoContains(lobes, [-100, 0]), true);
 });
 
 it("a MultiPolygon contains a point", () => {
