@@ -19,6 +19,11 @@ it("clipAngle accepts a line that is tangent to the clip circle", () => {
   assert.strictEqual(path({type: "LineString", coordinates: [[117.5, 0], [120, 0], [122.5, 0]]}).includes("NaN"), false);
 });
 
+it("clipAngle accepts a line that is tangent to the clip circle, without roll", () => {
+  const path = geoPath(geoStereographic().clipAngle(155).rotate([60, -25]).precision(0)); // the equator is 155° from the center
+  assert.strictEqual(path({type: "LineString", coordinates: [[117.5, 0], [120, 0], [122.5, 0]]}).includes("NaN"), false);
+});
+
 it("projection.clipAngle() deals with degenerate polygons", () => {
   // https://observablehq.com/d/495020ca139c39bd
   const polygon = {
