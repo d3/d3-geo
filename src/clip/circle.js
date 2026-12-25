@@ -125,9 +125,10 @@ export default function(radius) {
         uu = cartesianDot(u, u),
         t2 = w * w - uu * (cartesianDot(A, A) - 1);
 
-    if (t2 < 0) return;
+    if (two && t2 < 0) return;
 
-    var t = sqrt(t2),
+    // If a and b are on different sides of the circle, t2 < 0 is a rounding error.
+    var t = t2 > 0 ? sqrt(t2) : 0,
         q = cartesianScale(u, (-w - t) / uu);
     cartesianAddInPlace(q, A);
     q = spherical(q);

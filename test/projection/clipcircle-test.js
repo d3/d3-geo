@@ -1,6 +1,11 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {geoAzimuthalEqualArea, geoPath} from "d3-geo";
+import {geoAzimuthalEqualArea, geoPath, geoStereographic} from "d3-geo";
+
+it("clipAngle accepts a line that is tangent to the clip circle", () => {
+  const path = geoPath(geoStereographic().rotate([60, -38, 20]).precision(0)); // the equator is 142° from the center
+  assert.strictEqual(path({type: "LineString", coordinates: [[117.5, 0], [120, 0], [122.5, 0]]}).includes("NaN"), false);
+});
 
 it("projection.clipAngle() deals with degenerate polygons", () => {
   // https://observablehq.com/d/495020ca139c39bd
