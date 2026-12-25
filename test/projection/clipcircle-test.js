@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {geoAzimuthalEqualArea, geoEquirectangular, geoPath} from "d3-geo";
+import {geoAzimuthalEqualArea, geoEquirectangular, geoPath, geoStereographic} from "d3-geo";
 import {assertPathEqual} from "../asserts.js";
 
 it("projection.clipAngle() keeps the part of a line between two intersections", () => {
@@ -12,6 +12,11 @@ it("projection.clipAngle() keeps the part of a line between two intersections", 
 it("projection.clipAngle() splits a line around the excluded cap", () => {
   const path = geoPath(geoEquirectangular().scale(180 / Math.PI).translate([0, 0]).precision(0).clipAngle(150));
   assertPathEqual(path({type: "LineString", coordinates: [[120, 0], [-120, 0]]}), "M120,0L150,0M-150,0L-120,0");
+});
+
+it("clipAngle accepts a line that is tangent to the clip circle", () => {
+  const path = geoPath(geoStereographic().rotate([60, -38, 20]).precision(0)); // the equator is 142° from the center
+  assert.strictEqual(path({type: "LineString", coordinates: [[117.5, 0], [120, 0], [122.5, 0]]}).includes("NaN"), false);
 });
 
 it("projection.clipAngle() deals with degenerate polygons", () => {
