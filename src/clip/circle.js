@@ -153,7 +153,7 @@ export default function(radius) {
     if (meridian
         ? polar
           ? phi0 + phi1 > 0 ^ q[1] < (abs(q[0] - lambda0) < epsilon ? phi0 : phi1)
-          : cos(q[0] - lambda0) > 0 && phi0 <= q[1] && q[1] <= phi1
+          : phi0 <= q[1] && q[1] <= phi1 && cos(q[0] - lambda0) > 0
         : delta > pi ^ (lambda0 <= q[0] && q[0] <= lambda1)) {
       var q1 = cartesianScale(u, (-w + t) / uu);
       cartesianAddInPlace(q1, A);
