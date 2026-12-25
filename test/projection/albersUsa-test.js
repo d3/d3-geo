@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {geoAlbersUsa, geoPath} from "d3-geo";
+import {geoAlbers, geoAlbersUsa, geoPath} from "d3-geo";
 import {assertProjectionEqual} from "./asserts.js";
 
 it("albersUsa(point) and albersUsa.invert(point) returns the expected result", () => {
@@ -18,4 +18,14 @@ it("albersUsa fills the insets with a polygon that covers them", () => {
   const ring = [[2, 48], [3, 48], [3, 49], [2, 49], [2, 48]]; // the sphere but a square near Paris
   assert.strictEqual(path({type: "Polygon", coordinates: [ring]}), path({type: "Sphere"}));
   assert.strictEqual(path({type: "Polygon", coordinates: [ring.reverse()]}), null);
+});
+
+it("albersUsa draws a polygon in the lower 48 as albers does", () => {
+  const polygon = {type: "Polygon", coordinates: [[[-110, 30], [-110, 45], [-95, 45], [-95, 30], [-110, 30]]]};
+  const albersUsa = geoAlbersUsa(), albers = geoAlbers();
+  const equal = () => assert.strictEqual(geoPath(albersUsa)(polygon), geoPath(albers)(polygon));
+  equal();
+  albersUsa.scale(2000), albers.scale(2000), equal();
+  albersUsa.translate([100, 200]), albers.translate([100, 200]), equal();
+  albersUsa.precision(0), albers.precision(0), equal();
 });
