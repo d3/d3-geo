@@ -29,3 +29,10 @@ it("albersUsa draws a polygon in the lower 48 as albers does", () => {
   albersUsa.translate([100, 200]), albers.translate([100, 200]), equal();
   albersUsa.precision(0), albers.precision(0), equal();
 });
+
+it("albersUsa does not interleave the pieces of a line that goes from one region to another", () => {
+  const path = geoPath(geoAlbersUsa().precision(0));
+  const line = [[-158, 21], [-118, 34]]; // Honolulu to Los Angeles
+  assert.strictEqual(path({type: "LineString", coordinates: line}), "M-6.85,283.741L153.619,299.656M295.974,456.672L356.95,430.546");
+  assert.strictEqual(path({type: "LineString", coordinates: line.reverse()}), "M153.619,299.656L-6.85,283.741M356.95,430.546L295.974,456.672");
+});
