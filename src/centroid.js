@@ -99,11 +99,11 @@ function centroidRingPoint(lambda, phi) {
       x = cosPhi * cos(lambda),
       y = cosPhi * sin(lambda),
       z = sin(phi),
-      cx = y0 * z - z0 * y,
-      cy = z0 * x - x0 * z,
-      cz = x0 * y - y0 * x,
+      cx = y0 * (z - z0) - z0 * (y - y0), // a × (b − a) is accurate for close points
+      cy = z0 * (x - x0) - x0 * (z - z0),
+      cz = x0 * (y - y0) - y0 * (x - x0),
       m = hypot(cx, cy, cz),
-      w = asin(m), // line weight = angle
+      w = atan2(m, x0 * x + y0 * y + z0 * z), // line weight = angle
       v = m && -w / m; // area weight multiplier
   X2.add(v * cx);
   Y2.add(v * cy);
