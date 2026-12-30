@@ -31,3 +31,10 @@ it("geoPath.area(…) of a sphere", () => {
     type: "Sphere",
   }), 1620000);
 });
+
+it("path.area preserves small rings and holes at large projected coordinates", () => {
+  const x = 1e7, y = 5e6, s = 1 / 16;
+  const outer = [[x, y], [x + 4*s, y], [x + 4*s, y + 4*s], [x, y + 4*s], [x, y]];
+  const hole = [[x+s, y+s], [x+s, y+2*s], [x+2*s, y+2*s], [x+2*s, y+s], [x+s, y+s]];
+  assert.strictEqual(geoPath().area({type: "Polygon", coordinates: [outer, hole]}), 15 * s * s);
+});

@@ -39,7 +39,7 @@ function areaPointFirst(x, y) {
 }
 
 function areaPoint(x, y) {
-  areaRingSum.add(y0 * x - x0 * y);
+  areaRingSum.add((y0 - y00) * (x - x00) - (x0 - x00) * (y - y00));
   x0 = x, y0 = y;
 }
 

@@ -143,3 +143,9 @@ it("geoPath.centroid(…) of a feature collection with a point, line string and 
 it("geoPath.centroid(…) of a sphere", () => {
   assert.deepStrictEqual(testCentroid(equirectangular, {type: "Sphere"}), [480, 250]);
 });
+
+it("path.centroid preserves the center of a small polygon at large projected coordinates", () => {
+  const x = 1e7, y = 5e6, s = 1 / 8;
+  const ring = [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
+  assert.deepStrictEqual(geoPath().centroid({type: "Polygon", coordinates: [ring]}), [x + s / 2, y + s / 2]);
+});
