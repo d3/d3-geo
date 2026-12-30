@@ -90,9 +90,10 @@ function centroidPointRing(x, y) {
   Y1 += z * (y0 + y) / 2;
   Z1 += z;
 
-  z = y0 * x - x0 * y;
-  X2 += z * (x0 + x);
-  Y2 += z * (y0 + y);
+  // Form triangles with the first ring vertex to avoid cancellation far from the origin.
+  z = (y0 - y00) * (x - x00) - (x0 - x00) * (y - y00);
+  X2 += z * (x00 + x0 + x);
+  Y2 += z * (y00 + y0 + y);
   Z2 += z * 3;
   centroidPoint(x0 = x, y0 = y);
 }
