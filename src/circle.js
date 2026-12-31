@@ -5,7 +5,7 @@ import {rotateRadians} from "./rotation.js";
 
 // Generates a circle centered at [0°, 0°], with a given radius and precision.
 export function circleStream(stream, radius, delta, direction, t0, t1) {
-  if (!delta) return;
+  if (!(delta > 0)) return; // a non-positive precision would loop forever
   var cosRadius = cos(radius),
       sinRadius = sin(radius),
       step = direction * delta;

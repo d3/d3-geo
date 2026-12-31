@@ -31,3 +31,7 @@ it("circle: the closing point is a copy of the first point", () => {
 it("circle.precision(0) produces an empty ring", () => {
   assert.deepStrictEqual(geoCircle().precision(0)(), {type: "Polygon", coordinates: [[]]});
 });
+
+it("circle.precision(-2) produces an empty ring", () => {
+  assert.deepStrictEqual(geoCircle().precision(-2)(), {type: "Polygon", coordinates: [[]]});
+});
